@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { extractUrls, fetchAllUrlsClient } from "@/lib/fetch-url";
 
 type Decision = {
   id: string;
@@ -13,9 +14,14 @@ export default function DecisionsPage() {
   const [decisions, setDecisions] = useState<Decision[]>([]);
   const [loading, setLoading] = useState(true);
   const [prompt, setPrompt] = useState("");
+  const [pastedContent, setPastedContent] = useState("");
   const [generating, setGenerating] = useState(false);
+  const [fetchingUrl, setFetchingUrl] = useState(false);
+  const [urlFetchFailed, setUrlFetchFailed] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const hasUrl = extractUrls(prompt).length > 0;
 
   const fetchDecisions = useCallback(async () => {
     const res = await fetch("/api/decisions");
@@ -36,21 +42,48 @@ export default function DecisionsPage() {
     setPreview(null);
 
     try {
+      // Build the content to send
+      let urlContents: { url: string; content: string }[] = [];
+
+      if (hasUrl && !pastedContent.trim()) {
+        // Try to fetch URL content from the browser
+        setFetchingUrl(true);
+        urlContents = await fetchAllUrlsClient(prompt);
+        setFetchingUrl(false);
+
+        if (urlContents.length === 0) {
+          setUrlFetchFailed(true);
+          setGenerating(false);
+          return;
+        }
+      }
+
+      // If user manually pasted content, use that instead
+      if (pastedContent.trim()) {
+        const urls = extractUrls(prompt);
+        urlContents = [{ url: urls[0] || "provided content", content: pastedContent.trim() }];
+      }
+
       const res = await fetch("/api/ai/decision", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt }),
+        body: JSON.stringify({
+          prompt,
+          urlContents: urlContents.length > 0 ? urlContents : undefined,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "Failed to generate");
       } else {
         setPreview(data.response);
+        setUrlFetchFailed(false);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Request failed");
     } finally {
       setGenerating(false);
+      setFetchingUrl(false);
     }
   }
 
@@ -62,6 +95,7 @@ export default function DecisionsPage() {
       body: JSON.stringify({ prompt, response: preview }),
     });
     setPrompt("");
+    setPastedContent("");
     setPreview(null);
     fetchDecisions();
   }
@@ -78,24 +112,51 @@ export default function DecisionsPage() {
       {/* Decision Input */}
       <form onSubmit={handleGenerate} className="space-y-3">
         <textarea
-          placeholder="What decision do you need help with? (e.g., 'Should I prioritize feature X or Y?')"
+          placeholder="What decision do you need help with? Paste a link to your website for specific analysis."
           value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
+          onChange={(e) => {
+            setPrompt(e.target.value);
+            setUrlFetchFailed(false);
+          }}
           rows={3}
           className="w-full px-3 py-2 border border-border rounded-md bg-card text-sm focus:outline-none focus:ring-2 focus:ring-accent resize-none"
           required
         />
-        {prompt.match(/https?:\/\/[^\s]+/i) && (
+
+        {hasUrl && (
           <p className="text-xs text-accent">
-            Link detected — content will be fetched and analyzed
+            Link detected — website content will be fetched and analyzed
           </p>
         )}
+
+        {/* Show content paste area if auto-fetch failed or user wants to paste */}
+        {(urlFetchFailed || (hasUrl && pastedContent !== "")) && (
+          <div className="space-y-1">
+            <label className="text-xs text-muted">
+              {urlFetchFailed
+                ? "Couldn't auto-fetch the website. Paste the page content below:"
+                : "Website content (auto-filled or paste manually):"}
+            </label>
+            <textarea
+              placeholder="Copy the text from your website and paste it here..."
+              value={pastedContent}
+              onChange={(e) => setPastedContent(e.target.value)}
+              rows={6}
+              className="w-full px-3 py-2 border border-border rounded-md bg-card text-sm focus:outline-none focus:ring-2 focus:ring-accent resize-none"
+            />
+          </div>
+        )}
+
         <button
           type="submit"
-          disabled={generating || !prompt.trim()}
+          disabled={generating || !prompt.trim() || (urlFetchFailed && !pastedContent.trim())}
           className="px-4 py-2 bg-accent text-white text-sm rounded-md hover:bg-accent-hover transition-colors disabled:opacity-50"
         >
-          {generating ? "Fetching content & analyzing..." : "Get AI Analysis"}
+          {fetchingUrl
+            ? "Fetching website content..."
+            : generating
+              ? "Analyzing..."
+              : "Get AI Analysis"}
         </button>
       </form>
 

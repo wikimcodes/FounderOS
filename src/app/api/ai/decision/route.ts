@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { callAI, hasAIKey } from "@/lib/ai";
 import { SYSTEM_PROMPT, decisionPrompt } from "@/ai/prompts";
-import { fetchAllUrls } from "@/lib/fetch-url";
 
 export async function POST(req: NextRequest) {
   if (!hasAIKey()) {
@@ -11,15 +10,13 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { prompt } = await req.json();
+  const { prompt, urlContents } = await req.json();
   if (!prompt) {
     return NextResponse.json({ error: "Decision prompt is required" }, { status: 400 });
   }
 
-  // Fetch content from any URLs in the prompt
-  const urlContents = await fetchAllUrls(prompt);
-
-  const aiPrompt = decisionPrompt(prompt, urlContents.length > 0 ? urlContents : undefined);
+  // urlContents is sent from the client (browser fetched the page content)
+  const aiPrompt = decisionPrompt(prompt, urlContents);
   const response = await callAI([
     { role: "system", content: SYSTEM_PROMPT },
     { role: "user", content: aiPrompt },
