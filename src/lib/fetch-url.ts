@@ -31,26 +31,33 @@ function htmlToText(html: string): string {
   text = text.replace(/\n\s*\n/g, "\n\n");
   text = text.trim();
 
-  // Limit to ~6000 chars to stay within token limits
-  if (text.length > 6000) {
-    text = text.slice(0, 6000) + "\n\n[Content truncated...]";
+  // Limit to ~8000 chars to stay within token limits
+  if (text.length > 8000) {
+    text = text.slice(0, 8000) + "\n\n[Content truncated...]";
   }
 
   return text;
 }
 
 /**
- * Client-side URL content fetching.
- * Uses allorigins.win as a CORS proxy so the browser can fetch any URL.
+ * Server-side URL content fetching.
+ * Runs in Node.js (API routes) so no CORS restrictions.
  */
-export async function fetchUrlContentClient(url: string): Promise<string | null> {
+export async function fetchUrlContentServer(url: string): Promise<string | null> {
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
 
-    // Use allorigins as CORS proxy — fetches from the user's browser
-    const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
-    const res = await fetch(proxyUrl, { signal: controller.signal });
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        Accept:
+          "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      },
+      redirect: "follow",
+    });
     clearTimeout(timeout);
 
     if (!res.ok) return null;
@@ -58,27 +65,10 @@ export async function fetchUrlContentClient(url: string): Promise<string | null>
     const html = await res.text();
     const text = htmlToText(html);
 
-    // If we got very little meaningful text, return null
     if (text.length < 50) return null;
 
     return text;
   } catch {
     return null;
   }
-}
-
-export async function fetchAllUrlsClient(
-  text: string
-): Promise<{ url: string; content: string }[]> {
-  const urls = extractUrls(text);
-  if (urls.length === 0) return [];
-
-  const results = await Promise.all(
-    urls.slice(0, 3).map(async (url) => {
-      const content = await fetchUrlContentClient(url);
-      return content ? { url, content } : null;
-    })
-  );
-
-  return results.filter((r): r is { url: string; content: string } => r !== null);
 }

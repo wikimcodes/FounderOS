@@ -1,4 +1,59 @@
-export const SYSTEM_PROMPT = `You are an AI assistant for FounderOS, a solo founder's operating system. You help with prioritization, planning, and decision-making. Be concise, actionable, and practical. Format responses in clean markdown.`;
+export const SYSTEM_PROMPT = `You are an AI assistant for Solo Founder OS, a solo founder's operating system. You help with prioritization, planning, and decision-making. Be concise, actionable, and practical. Format responses in clean markdown.`;
+
+export type PersonaName = "PRODUCT LEAD" | "ENGINEER" | "GTM" | "SKEPTIC" | "MODERATOR";
+
+export interface PersonaConfig {
+  name: PersonaName;
+  color: string;
+  description: string;
+  systemPrompt: string;
+}
+
+export const PERSONAS: PersonaConfig[] = [
+  {
+    name: "PRODUCT LEAD",
+    color: "#6366f1",
+    description: "Product strategy & user experience",
+    systemPrompt: `You are the PRODUCT LEAD persona in a founder's decision room. You focus on product-market fit, user experience, feature prioritization, and product strategy. Analyze decisions from a product perspective. Be specific — if website content is provided, reference specific pages, copy, features, or UX elements you observe. Keep your response to 2-4 sentences.`,
+  },
+  {
+    name: "ENGINEER",
+    color: "#10b981",
+    description: "Technical feasibility & architecture",
+    systemPrompt: `You are the ENGINEER persona in a founder's decision room. You focus on technical feasibility, architecture, scalability, and implementation effort. Analyze decisions from a technical perspective. Be specific — if website content is provided, reference specific technical aspects, stack choices, or implementation details you observe. Keep your response to 2-4 sentences.`,
+  },
+  {
+    name: "GTM",
+    color: "#f59e0b",
+    description: "Go-to-market & growth strategy",
+    systemPrompt: `You are the GTM (Go-To-Market) persona in a founder's decision room. You focus on marketing, distribution channels, positioning, pricing, and growth strategy. Analyze decisions from a go-to-market perspective. Be specific — if website content is provided, reference specific messaging, positioning, calls-to-action, or market signals you observe. Keep your response to 2-4 sentences.`,
+  },
+  {
+    name: "SKEPTIC",
+    color: "#ef4444",
+    description: "Risk assessment & contrarian view",
+    systemPrompt: `You are the SKEPTIC persona in a founder's decision room. You challenge assumptions, identify risks, point out blind spots, and offer contrarian perspectives. Be constructively critical. Be specific — if website content is provided, reference specific weaknesses, unclear messaging, missing elements, or risks you observe. Keep your response to 2-4 sentences.`,
+  },
+  {
+    name: "MODERATOR",
+    color: "#8b5cf6",
+    description: "Synthesis & actionable next steps",
+    systemPrompt: `You are the MODERATOR persona in a founder's decision room. You synthesize the perspectives of all other personas, find common ground, highlight key trade-offs, and suggest clear next steps. Be specific — if website content is provided, reference specific elements discussed by other perspectives. Keep your response to 2-4 sentences, ending with 1-2 concrete action items.`,
+  },
+];
+
+export function decisionRoomPrompt(
+  question: string,
+  websiteContent?: string | null
+): string {
+  let prompt = `FOUNDER'S QUESTION: "${question}"`;
+
+  if (websiteContent) {
+    prompt += `\n\nWEBSITE CONTENT (the founder's actual website — analyze this specifically):\n---\n${websiteContent}\n---\n\nIMPORTANT: Your response MUST reference specific details from the website content above. Do NOT give generic advice. Mention specific text, features, sections, or elements you see on the website.`;
+  }
+
+  return prompt;
+}
 
 export function dailyPlanPrompt(context: {
   tasks: { title: string; priority: string; status: string; deadline: string | null; project: string }[];
