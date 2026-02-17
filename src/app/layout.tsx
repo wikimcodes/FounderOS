@@ -25,7 +25,7 @@ export default function RootLayout({
         <div className="min-h-screen flex flex-col">
           <header className="border-b border-border bg-card">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-14">
-              <Link href="/" className="text-lg font-bold tracking-tight">
+              <Link href="/" className="text-lg font-bold shrink-0 whitespace-nowrap">
                 FounderOS
               </Link>
               <nav className="flex gap-1">

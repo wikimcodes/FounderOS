@@ -85,12 +85,17 @@ export default function DecisionsPage() {
           className="w-full px-3 py-2 border border-border rounded-md bg-card text-sm focus:outline-none focus:ring-2 focus:ring-accent resize-none"
           required
         />
+        {prompt.match(/https?:\/\/[^\s]+/i) && (
+          <p className="text-xs text-accent">
+            Link detected — content will be fetched and analyzed
+          </p>
+        )}
         <button
           type="submit"
           disabled={generating || !prompt.trim()}
           className="px-4 py-2 bg-accent text-white text-sm rounded-md hover:bg-accent-hover transition-colors disabled:opacity-50"
         >
-          {generating ? "Analyzing..." : "Get AI Analysis"}
+          {generating ? "Fetching content & analyzing..." : "Get AI Analysis"}
         </button>
       </form>
 

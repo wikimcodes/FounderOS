@@ -49,10 +49,19 @@ Output as JSON with this exact structure:
 Be thorough — extract every action item, decision, and follow-up. Use concise titles.`;
 }
 
-export function decisionPrompt(prompt: string): string {
+export function decisionPrompt(prompt: string, urlContents?: { url: string; content: string }[]): string {
+  let contextBlock = "";
+  if (urlContents && urlContents.length > 0) {
+    contextBlock = "\n\nREFERENCED CONTENT:\n" +
+      urlContents
+        .map((u) => `--- Content from ${u.url} ---\n${u.content}\n--- End ---`)
+        .join("\n\n");
+    contextBlock += "\n\nUse the content above to give specific, detailed analysis. Reference actual details from the content rather than giving generic advice.\n";
+  }
+
   return `A solo founder needs help with a decision:
 
-"${prompt}"
+"${prompt}"${contextBlock}
 
 Provide a structured analysis:
 
@@ -68,7 +77,7 @@ Provide a structured analysis:
 ## Reasoning
 (Brief explanation of why)
 
-Be practical and founder-focused. Consider time, resources, and impact.`;
+Be practical and founder-focused. Consider time, resources, and impact.${urlContents && urlContents.length > 0 ? " Reference specific details from the provided content." : ""}`;
 }
 
 export function summarizePrompt(content: string): string {
